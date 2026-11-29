@@ -25,7 +25,7 @@ const MODES = {
   game: { icon: '🎮', label: 'Game mode', desc: 'Classic Snap! with stage, sprites, motion, looks and sound.' },
   logo: { icon: '🐢', label: 'Logo mode', desc: 'Real Logo (jslogo): type commands like REPEAT 4 [FD 100 RT 90] or write a program with TO … END and draw with the turtle.' },
   terminal: { icon: '💻', label: 'Terminal mode', desc: 'Blocks that read like real code: print, input, variables, loops — output goes to a text console, with a Python-style code view.' },
-  python: { icon: '🐍', label: 'Python mode', desc: 'Real Python text programs (print / input). Students code in PyCharm with the SnapDojo plugin: run, test and turn in from the IDE.' },
+  python: { icon: '🐍', label: 'Python mode', desc: 'Real Python text programs (print / input). Students run, test and turn in from the browser, or from PyCharm with the SnapDojo plugin.' },
 };
 const modeOf = a => MODES[a && a.mode] ? a.mode : 'game';
 const modePill = a => `<span class="pill mode-${modeOf(a)}">${MODES[modeOf(a)].icon} ${({ game: 'Game', terminal: 'Terminal', logo: 'Logo', python: 'Python' })[modeOf(a)]}</span>`;
@@ -181,14 +181,24 @@ function mountLogo(container) {
   });
 }
 
-// Python mode: students write the code in PyCharm (SnapDojo plugin). In the browser the code is
-// shown in a plain editor (teachers write starters and read submissions here). Same interface as mountSnap.
+// Python mode: a plain code editor. Students can also run their program and the tests right here (py-run.js),
+// or work in PyCharm with the SnapDojo plugin. Teachers write starters and read submissions in it; they get no
+// run buttons, so student code never runs with a teacher's session. Same interface as mountSnap.
 function mountPython(container) {
   const wrap = document.createElement('div');
   wrap.className = 'py-host';
-  wrap.innerHTML = `<div class="py-note">🐍 Students open this project in <b>PyCharm</b> with the <b>SnapDojo</b> plugin
-      (tool window → server URL + their login code). Run, tests and turn-in happen in the IDE.</div>
+  wrap.innerHTML = `<div class="py-note">🐍 Students can run and test this project in the browser, or in <b>PyCharm</b> with the <b>SnapDojo</b> plugin
+      (tool window → server URL + their login code).</div>
     <textarea class="py-code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <div class="py-console hidden">
+      <div class="py-bar"><button type="button" class="sm" data-py="run">▶ Run</button>
+        <button type="button" class="sm good" data-py="test">🧪 Run tests</button>
+        <button type="button" class="sm ghost" data-py="stop" disabled>■ Stop</button><span class="small muted py-status" role="status"></span></div>
+      <div class="py-io">
+        <label>Program input <span class="muted">(one line per input())</span><textarea class="py-input" rows="4" spellcheck="false"></textarea></label>
+        <div>Output<pre class="py-output" aria-live="polite"></pre></div>
+      </div>
+    </div>
     <div class="py-tests hidden"></div>`;
   container.appendChild(wrap);
   const ta = $('.py-code', wrap);
@@ -200,6 +210,58 @@ function mountPython(container) {
     ta.setRangeText('    ', a, b, 'end');
   });
   const lineCount = () => ta.value.split('\n').length;
+
+  function renderTests(tests, results = {}) {
+    const box = $('.py-tests', wrap);
+    box.classList.toggle('hidden', !tests.length);
+    const passed = Object.values(results).filter(r => r.pass).length;
+    box.innerHTML = `<b>🧪 ${tests.length} test${tests.length > 1 ? 's' : ''}${Object.keys(results).length ? ` · ${passed} passed` : ''}</b>` + tests.map((t, i) => {
+      const r = results[t.id ?? i];
+      return `<details ${r && !r.pass ? 'open' : ''}><summary>${r ? (r.pass ? '✅ ' : '❌ ') : ''}Test ${i + 1} ${t.public ? '(public)' : '(hidden)'}</summary>
+        <div class="small muted">Input</div><pre>${esc(t.input) || '<i>(none)</i>'}</pre>
+        ${'expected' in t ? `<div class="small muted">Expected output</div><pre>${esc(t.expected)}</pre>` : ''}
+        ${r ? `<div class="small muted">Your output</div><pre>${esc(r.output) || '<i>(nothing)</i>'}</pre>` : ''}
+        ${r && r.error ? `<pre class="py-error">${esc(r.error)}</pre>` : ''}</details>`;
+    }).join('');
+  }
+
+  function enableRunning(tests, check) {
+    $('.py-console', wrap).classList.remove('hidden');
+    $('.py-note', wrap).innerHTML = '🐍 Run your program and its tests here, or open this project in <b>PyCharm</b> with the <b>SnapDojo</b> plugin.';
+    const btn = name => $(`[data-py=${name}]`, wrap);
+    const status = $('.py-status', wrap), out = $('.py-output', wrap);
+    btn('test').classList.toggle('hidden', !tests.length);
+    // the code is locked while it runs, so what gets saved and recorded is what was tested
+    async function busy(job) {
+      btn('run').disabled = btn('test').disabled = true; btn('stop').disabled = false; ta.readOnly = true;
+      try {
+        status.textContent = 'Loading Python…';
+        await window.pyRunner.load();
+        status.textContent = 'Running…';
+        await job();
+        status.textContent = '';
+      } catch (e) { status.textContent = e.message; }
+      finally { btn('run').disabled = btn('test').disabled = false; btn('stop').disabled = true; ta.readOnly = false; }
+    }
+    btn('run').onclick = () => busy(async () => {
+      out.textContent = '';
+      const r = await window.pyRunner.run(ta.value, $('.py-input', wrap).value, true);
+      out.textContent = r.output;
+      if (r.error) { const err = document.createElement('span'); err.className = 'py-error'; err.textContent = r.error; out.append(err); }
+    });
+    btn('test').onclick = () => busy(async () => {
+      renderTests(tests);
+      const code = ta.value, runs = [];
+      for (const [i, t] of tests.entries()) {
+        status.textContent = `Running test ${i + 1} of ${tests.length}…`;
+        runs.push({ id: t.id ?? i, ...await window.pyRunner.run(code, t.input || '') });
+      }
+      status.textContent = 'Checking…';
+      const verdicts = await check(runs); // the server judges: hidden expected outputs never reach the browser
+      renderTests(tests, Object.fromEntries(verdicts.map(v => [v.id, { ...runs.find(r => r.id === v.id), pass: v.pass }])));
+    });
+    btn('stop').onclick = () => window.pyRunner.stop();
+  }
   return Promise.resolve({
     frame: wrap,
     load(text) { ta.value = text || '# Write your Python program here\n'; saved = ta.value; },
@@ -219,15 +281,13 @@ function mountPython(container) {
     },
     dirty: () => ta.value !== saved,
     clean: () => { saved = ta.value; },
+    // check(results) -> [{id, pass}] is only given to students: it turns the run buttons on
     setTests(tests, check, teacher) {
-      const box = $('.py-tests', wrap);
-      if (!tests || !tests.length) return box.classList.add('hidden');
-      box.classList.remove('hidden');
-      box.innerHTML = `<b>🧪 ${tests.length} test${tests.length > 1 ? 's' : ''}</b>` + tests.map((t, i) => `<details><summary>Test ${i + 1} ${t.public ? '(public)' : '(hidden)'}</summary>
-        <div class="small muted">Input</div><pre>${esc(t.input) || '<i>(none)</i>'}</pre>
-        ${'expected' in t ? `<div class="small muted">Expected output</div><pre>${esc(t.expected)}</pre>` : ''}</details>`).join('');
+      tests = tests || [];
+      if (check && !teacher) enableRunning(tests, check);
+      renderTests(tests);
     },
-    stop() {},
+    stop: () => window.pyRunner.stop(),
     focus: () => ta.focus(),
     lines: lineCount,
   });
@@ -1268,8 +1328,8 @@ async function viewWork(aid) {
      <button class="ghost sm" id="save" disabled>💾 Save</button>
      <button class="good sm" id="submit" disabled>📬 ${sub && sub.status !== 'draft' ? 'Turn in again' : 'Turn in'}</button>`,
     `<div id="fb">${feedbackHTML()}</div>${a.bug_hunt ? `<div class="bug-banner"><b>🐞 Bug hunt</b><br>This program has a bug. Run the tests, work out what goes wrong and fix it. Change as little as you can: no need to rewrite it!</div>` : ''}<h3>Instructions</h3><p class="desc">${esc(a.description) || '<span class="muted">Have fun building!</span>'}</p>
-     ${modeOf(a) === 'python' ? `<p class="small muted">🐍 Best done in <b>PyCharm</b>: open the <b>SnapDojo</b> tool window, log in with your code and open this project. You can also edit here.</p>` : ''}
-     ${a.test_count ? `<p class="small muted">🧪 ${a.test_count} test${a.test_count > 1 ? 's' : ''} to pass — ${modeOf(a) === 'python' ? 'run them from PyCharm' : 'open the <b>Tests</b> tab in the terminal'}.${sub && sub.tests_total ? ` Last run: ${sub.tests_passed}/${sub.tests_total} passed.` : ''}</p>` : ''}
+     ${modeOf(a) === 'python' ? `<p class="small muted">🐍 Best done in <b>PyCharm</b>: open the <b>SnapDojo</b> tool window, log in with your code and open this project. You can also edit, run and test here.</p>` : ''}
+     ${a.test_count ? `<p class="small muted">🧪 ${a.test_count} test${a.test_count > 1 ? 's' : ''} to pass — ${modeOf(a) === 'python' ? 'press <b>Run tests</b> below the code, or run them from PyCharm' : 'open the <b>Tests</b> tab in the terminal'}.${sub && sub.tests_total ? ` Last run: ${sub.tests_passed}/${sub.tests_total} passed.` : ''}</p>` : ''}
      ${a.reward ? `<p class="small muted">⭐ Turn it in to earn ${a.reward} points.</p>` : ''}${a.due_date ? `<p class="small muted">📅 Due ${esc(a.due_date)}</p>` : ''}
      ${a.test_count ? '<div id="hints"></div>' : ''}
      <div class="chat-card"><h3>💬 Ask your teacher</h3><div id="chat"></div></div>`, editorName(a));

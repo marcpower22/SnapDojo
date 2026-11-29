@@ -52,7 +52,10 @@ belly, accessory and background, with live previews and a 🎲 Surprise me butto
 - **🐍 Python mode** – real Python text programs, done in **PyCharm** with the SnapDojo plugin
   (`../snapdojo-pycharm`): students log in with their code, open the project as `main.py`, run it
   (interactive `input()`), run the tests and turn it in from the IDE. Tests work as in Terminal mode
-  (hidden expected outputs stay on the server). In the browser, teachers write the starter and read
+  (hidden expected outputs stay on the server). Students can also do all of this in the browser:
+  **▶ Run** (input lines typed in advance) and **🧪 Run tests** under the code editor, using
+  [Pyodide](https://pyodide.org) (CPython in WebAssembly, served from `node_modules`; run `npm install`). The code runs
+  in a web worker on the student's machine, with a 5 s limit per run. Teachers write the starter and read
   submissions in a plain code editor. API clients can log in with `wantToken: true` and send
   `Authorization: Bearer <token>`.
 

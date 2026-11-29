@@ -742,7 +742,9 @@ app.post('/api/assignments/:aid/messages', wrap((req, res) => {
 // ---------- static ----------
 app.use('/snap', express.static(SNAP_DIR, { index: false }));
 app.use('/jslogo', express.static(JSLOGO_DIR, { index: false }));
+// Python in the browser (py-worker.js), served from here so it works without internet access
+app.use('/pyodide', express.static(path.dirname(require.resolve('pyodide/package.json')), { index: false }));
 app.use(express.static(path.join(__dirname, 'public')));
-app.get(/^\/(?!api|snap|jslogo).*/, (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+app.get(/^\/(?!api|snap|jslogo|pyodide).*/, (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 app.listen(PORT, () => console.log(`SnapDojo running at http://localhost:${PORT}`));

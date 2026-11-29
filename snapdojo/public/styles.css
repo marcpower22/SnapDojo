@@ -287,6 +287,15 @@ label { display: block; font-weight: 600; font-size: .9rem; margin: 12px 0 6px; 
 .py-tests summary { cursor: pointer; font-weight: 800; }
 .py-tests pre { background: var(--well); padding: 7px 9px; border-radius: 10px; margin: 4px 0 6px; white-space: pre-wrap;
   font: 12.5px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+.py-tests summary + * { margin-top: 6px; }
+.py-tests pre.py-error, .py-output .py-error { color: var(--pink-dark); }
+.py-console { padding: 10px 16px; background: var(--card); border-top: 1px solid var(--line); }
+.py-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.py-io { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; margin-top: 8px; font-size: .85rem; }
+.py-io textarea, .py-output { display: block; width: 100%; height: 110px; margin: 4px 0 0; overflow: auto; resize: none; padding: 8px 10px;
+  border-radius: 10px; font: 12.5px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+.py-output { background: var(--well); white-space: pre-wrap; }
+@media (max-width: 640px) { .py-io { grid-template-columns: 1fr; } }
 
 /* class pulse */
 .pulse-head { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 8px; }
