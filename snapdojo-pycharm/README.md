@@ -23,7 +23,17 @@ Open the **SnapDojo** tool window (right sidebar), enter the classroom server UR
   unlocks after changing the code and running the tests again. Students can rate each hint 👍/👎;
 - **Bug hunts**: if the teacher made the project a bug hunt, `main.py` starts as a program with a planted bug and the
   project shows a "🐞 Bug hunt" banner: run the tests, find what goes wrong, and fix it;
-- **Save** (automatic every minute while the code changes) and **Turn in** to earn the project's points.
+- **Save** (automatic every minute while the code changes) and **Turn in** to earn the project's points;
+- **Chat** with the teacher about a project, in the **Chat** tab or from the banner above `main.py`. New messages in the
+  current class show a notification and an unread count.
+
+## Code edited in two places
+
+Students can also edit Python projects in the browser. Each project folder records what was last synced
+(`.snapdojo.sync`), so the plugin knows which side changed. A newer web version replaces an untouched `main.py`. If both
+changed, nothing is overwritten until the student picks one, and the other is kept as `backup-<date>.py`. The same
+happens if another student logs in on a folder that isn't theirs. Projects whose `main.py` is open in the editor are
+autosaved after an IDE restart without picking them in the panel again.
 
 Python interpreter: *Settings → Tools → SnapDojo* override, otherwise the project's Python
 interpreter (PyCharm), otherwise `python3`/`python` from `PATH`. The login token is kept in the

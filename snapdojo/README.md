@@ -73,8 +73,8 @@ Teacher-only endpoints:
 Each student has a private thread with their teacher on every project. Students ask from **💬 Ask teacher** in the web
 editor. Teachers answer from **💬 Chat** on the review screen, or from the 💬 button on the project page (which also works
 when the student hasn't saved anything yet). Unread messages show as a badge on both sides; open chats refresh every 4 s.
-`GET` / `POST /api/assignments/:id/messages` (teachers add `?student=<id>`). The PyCharm plugin has no chat yet: Python
-students use the web editor's chat.
+`GET` / `POST /api/assignments/:id/messages` (teachers add `?student=<id>`). The PyCharm plugin has the same chat in its
+**Chat** tab.
 
 ## 🔄 Live sync (teachers)
 

@@ -112,6 +112,17 @@ public final class SnapDojoClient {
         call("POST", "/api/hints/" + hintId + "/rate", body);
     }
 
+    /** The project's thread with the teacher: {unread, messages:[{id, mine, sender, text, created_at}]}. read marks it as seen. */
+    public JsonObject messages(long aid, boolean read) throws IOException {
+        return call("GET", "/api/assignments/" + aid + "/messages?read=" + (read ? 1 : 0), null);
+    }
+
+    public void sendMessage(long aid, String text) throws IOException {
+        JsonObject body = new JsonObject();
+        body.addProperty("text", text);
+        call("POST", "/api/assignments/" + aid + "/messages", body);
+    }
+
     /** Polled while a project is open: a non-null id means the teacher asked for the latest version (🔄 Sync). */
     public boolean saveRequested(long aid) throws IOException {
         JsonElement r = call("GET", "/api/assignments/" + aid + "/sync", null).get("save_request");

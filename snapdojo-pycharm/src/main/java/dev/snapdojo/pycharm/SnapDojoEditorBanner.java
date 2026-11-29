@@ -46,6 +46,8 @@ public final class SnapDojoEditorBanner implements EditorNotificationProvider {
             });
             p.createActionLabel("💾 Save", () -> svc.save(a, false));
             p.createActionLabel("📬 Turn in", () -> svc.save(a, true));
+            int unread = svc.unread(a.id);
+            p.createActionLabel(unread > 0 ? "💬 Chat (" + unread + " new)" : "💬 Ask teacher", () -> svc.openChat(a.id));
             return p;
         };
     }

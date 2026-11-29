@@ -12,6 +12,9 @@
       <li><b>Run tests</b>: the teacher's tests feed input lines and compare what you print.
           Hidden tests are judged by the server, and your score is shown to your teacher.</li>
       <li><b>Save</b> (also automatic every minute) and <b>Turn in</b> to earn points.</li>
+      <li><b>Chat</b> with your teacher about a project.</li>
+      <li>Ask for <b>hints</b> after a failing test run, and fix planted bugs in <b>bug hunts</b>.</li>
+      <li>Your teacher can ask for your latest code while a project is open (you are told when).</li>
     </ul>
     ]]></description>
 

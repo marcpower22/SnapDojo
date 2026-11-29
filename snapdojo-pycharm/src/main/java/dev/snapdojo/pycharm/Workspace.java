@@ -50,19 +50,29 @@ public final class Workspace {
 
     /** The assignment id a file belongs to (by looking for the marker in its folder or a parent), or -1. */
     public static long assignmentIdFor(@Nullable VirtualFile file) {
+        JsonObject meta = metaFor(file);
+        try { return meta == null ? -1 : meta.get("assignmentId").getAsLong(); } catch (RuntimeException e) { return -1; }
+    }
+
+    /** The server a file's project was downloaded from, or null. */
+    static @Nullable String serverFor(@Nullable VirtualFile file) {
+        JsonObject meta = metaFor(file);
+        try { return meta == null ? null : meta.get("server").getAsString(); } catch (RuntimeException e) { return null; }
+    }
+
+    private static @Nullable JsonObject metaFor(@Nullable VirtualFile file) {
         for (VirtualFile dir = file == null ? null : (file.isDirectory() ? file : file.getParent()); dir != null; dir = dir.getParent()) {
             VirtualFile meta = dir.findChild(META_FILE);
             if (meta != null) {
                 try {
                     String text = new String(meta.contentsToByteArray(), StandardCharsets.UTF_8);
-                    text = text.substring(text.indexOf('{'));
-                    return JsonParser.parseString(text).getAsJsonObject().get("assignmentId").getAsLong();
+                    return JsonParser.parseString(text.substring(text.indexOf('{'))).getAsJsonObject();
                 } catch (Exception e) {
-                    return -1;
+                    return null;
                 }
             }
         }
-        return -1;
+        return null;
     }
 
     static String slug(String s, String fallback) {
