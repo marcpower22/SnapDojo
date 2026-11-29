@@ -125,7 +125,7 @@ No level gives the fix. Rules that keep it a learning loop:
 Students rate hints 👍/👎. Teachers see every hint, its level, the score at the time and the rating in the class pulse,
 and the AI's class analysis knows how many hints each student used.
 
-Enable it (and the class pulse) with `OPENAI_API_KEY`.
+Enable it (and the class pulse) with `OPENAI_API_KEY`, set in the environment or in `snapdojo/.env` (ignored by git; read by `npm start`).
 
 ## 🐞 Bug hunts (read and fix, don't write from scratch)
 
@@ -193,7 +193,7 @@ npm install
 npm start            # http://localhost:3000
 ```
 
-Requires Node ≥ 22.5 (uses the built-in `node:sqlite`). Snap! is served from
+Requires Node ≥ 22.9 (uses the built-in `node:sqlite`). Snap! is served from
 `../Snap-12.4.0` by default; override with `SNAP_DIR=/path/to/snap`. jslogo is served
 from `../jslogo-main`; override with `JSLOGO_DIR=/path/to/jslogo`.
 

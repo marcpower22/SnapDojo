@@ -14,7 +14,7 @@ SnapDojo uses two projects that are not included here. Put them next to `snapdoj
 - **Snap! 12.4.0** as `Snap-12.4.0/` ([source](https://github.com/jmoenig/Snap)), or set `SNAP_DIR`
 - **jslogo** as `jslogo-main/` ([source](https://github.com/inexorabletash/jslogo)), or set `JSLOGO_DIR`
 
-Then, with Node ≥ 22.5:
+Then, with Node ≥ 22.9:
 
 ```bash
 cd snapdojo
