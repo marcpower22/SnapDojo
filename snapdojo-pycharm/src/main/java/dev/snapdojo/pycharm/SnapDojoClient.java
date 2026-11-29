@@ -55,7 +55,7 @@ public final class SnapDojoClient {
         body.addProperty("code", code);
         body.addProperty("wantToken", true);
         JsonObject r = call("POST", "/api/auth/student", body);
-        if (!r.has("token")) throw new ApiException(500, "This SnapDojo server is too old for the PyCharm plugin (no token in login reply)");
+        if (!r.has("token")) throw new ApiException(500, "This AulaHack server is too old for the PyCharm plugin (no token in login reply)");
         token = r.get("token").getAsString();
         return r;
     }
@@ -149,7 +149,7 @@ public final class SnapDojoClient {
             Thread.currentThread().interrupt();
             throw new IOException("Request interrupted", e);
         } catch (IOException e) {
-            throw new IOException("Can't reach the SnapDojo server at " + baseUrl + " (" + e.getClass().getSimpleName()
+            throw new IOException("Can't reach the AulaHack server at " + baseUrl + " (" + e.getClass().getSimpleName()
                     + (e.getMessage() != null ? ": " + e.getMessage() : "") + ")", e);
         }
         JsonObject json;

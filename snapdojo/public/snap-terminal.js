@@ -344,11 +344,11 @@
 
     writeWelcome() {
       if (MODE === 'logo') {
-        this.write('SnapDojo Logo — drive the turtle with blocks, or type Logo below.\n', 'sys');
+        this.write('AulaHack Logo — drive the turtle with blocks, or type Logo below.\n', 'sys');
         this.write('Try:  REPEAT 4 [FD 100 RT 90]    or    TO square :size … END\n\n', 'sys');
         return;
       }
-      this.write('SnapDojo terminal — build with blocks, run like real code.\n', 'sys');
+      this.write('AulaHack terminal — build with blocks, run like real code.\n', 'sys');
       this.write('Use the blocks in the “Terminal” category, then press ▶ Run.\n\n', 'sys');
     },
 
@@ -656,7 +656,7 @@
       g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, 22);
       ['#d53f88', '#7fbcf9', '#70f63f'].forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.arc(12 + i * 14, 11, 4, 0, 7); g.fill(); });
       g.font = '12px ui-monospace, Menlo, Consolas, monospace';
-      const text = (this.out ? this.out.textContent : '').split('\n').filter(l => !/^SnapDojo terminal|^Use the blocks/.test(l));
+      const text = (this.out ? this.out.textContent : '').split('\n').filter(l => !/^AulaHack terminal|^Use the blocks/.test(l));
       const lines = [];
       text.forEach(l => { for (let i = 0; i < Math.max(1, l.length); i += 44) lines.push(l.slice(i, i + 44)); });
       const shown = lines.slice(-14);

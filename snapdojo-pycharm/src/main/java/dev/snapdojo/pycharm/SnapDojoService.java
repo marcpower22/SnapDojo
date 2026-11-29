@@ -464,8 +464,8 @@ public final class SnapDojoService implements Disposable {
     /** Replaces the local file with what's on the server (after asking). */
     public void reloadFromServer(Assignment a) {
         int ok = Messages.showYesNoDialog(project,
-                "Replace your local main.py for “" + a.title + "” with the version saved on SnapDojo?\nA backup of your local file is kept in the project folder.",
-                "Reload from SnapDojo", "Reload", "Cancel", Messages.getWarningIcon());
+                "Replace your local main.py for “" + a.title + "” with the version saved on AulaHack?\nA backup of your local file is kept in the project folder.",
+                "Reload from AulaHack", "Reload", "Cancel", Messages.getWarningIcon());
         if (ok != Messages.YES) return;
         async("Downloading…", () -> {
             Session s = requireSession();
@@ -496,7 +496,7 @@ public final class SnapDojoService implements Disposable {
     }
 
     private static String defaultCode(Assignment a) {
-        return "# " + a.title + "\n# Write your Python program here, then press ▶ Run or 🧪 Run tests in the SnapDojo panel.\n\n";
+        return "# " + a.title + "\n# Write your Python program here, then press ▶ Run or 🧪 Run tests in the AulaHack panel.\n\n";
     }
 
     private void openInEditor(Path file) {
@@ -540,7 +540,7 @@ public final class SnapDojoService implements Disposable {
 
     private Session requireSession() throws IOException {
         Session s = session();
-        if (s == null) throw new IOException("Log in to SnapDojo first.");
+        if (s == null) throw new IOException("Log in to AulaHack first.");
         return s;
     }
 
@@ -566,7 +566,7 @@ public final class SnapDojoService implements Disposable {
         if (action == LocalSync.Action.PULL) {
             if (!replaceLocal(a, code, server)) return new SyncResult(Outcome.EDITING, null, server);
             code = server;
-            notify("⬇ “" + a.title + "” was updated with the newer version saved on SnapDojo.", NotificationType.INFORMATION);
+            notify("⬇ “" + a.title + "” was updated with the newer version saved on AulaHack.", NotificationType.INFORMATION);
         }
         JsonObject reply = null;
         if (forceUpload || action == LocalSync.Action.PUSH) reply = s.client().saveSubmission(a.id, code, thumbnail(code), submit);
@@ -581,9 +581,9 @@ public final class SnapDojoService implements Disposable {
         if (r.outcome() != Outcome.CONFLICT) return r;
         int[] choice = {Messages.CANCEL};
         ApplicationManager.getApplication().invokeAndWait(() -> choice[0] = Messages.showYesNoCancelDialog(project,
-                "main.py for “" + a.title + "” is different from the version saved on SnapDojo (for example, edited in the browser).\n"
+                "main.py for “" + a.title + "” is different from the version saved on AulaHack (for example, edited in the browser).\n"
                         + "Which one do you want to keep? The other one is saved as a backup file in the project folder.",
-                "Two Versions of Your Code", "Keep This IDE's", "Use SnapDojo's", "Decide Later", Messages.getWarningIcon()),
+                "Two Versions of Your Code", "Keep This IDE's", "Use AulaHack's", "Decide Later", Messages.getWarningIcon()),
                 ModalityState.nonModal());
         if (choice[0] != Messages.YES && choice[0] != Messages.NO) {
             conflicts.add(a.id);
@@ -633,7 +633,7 @@ public final class SnapDojoService implements Disposable {
     private void reportConflict(Assignment a) {
         if (!conflicts.add(a.id)) return;
         Notification n = NotificationGroupManager.getInstance().getNotificationGroup("SnapDojo").createNotification(
-                "“" + a.title + "” has different code here and on SnapDojo, so it is not being saved automatically.", NotificationType.WARNING);
+                "“" + a.title + "” has different code here and on AulaHack, so it is not being saved automatically.", NotificationType.WARNING);
         n.addAction(NotificationAction.createSimpleExpiring("Choose a version…", () -> async("Saving…", () -> {
             syncInteractive(requireSession(), a, false, false);
         })));
@@ -653,7 +653,7 @@ public final class SnapDojoService implements Disposable {
                         NotificationType.INFORMATION);
                 loadClasses(a.classId); // points changed
             } else {
-                notify("💾 Saved “" + a.title + "” to SnapDojo", NotificationType.INFORMATION);
+                notify("💾 Saved “" + a.title + "” to AulaHack", NotificationType.INFORMATION);
             }
         });
     }
@@ -764,7 +764,7 @@ public final class SnapDojoService implements Disposable {
 
     private void noPython() {
         notify("No Python interpreter found. Set one for this project (Settings → Project → Python Interpreter) "
-                + "or in Settings → Tools → SnapDojo.", NotificationType.ERROR);
+                + "or in Settings → Tools → AulaHack.", NotificationType.ERROR);
     }
 
     // ---------- tests ----------
@@ -775,7 +775,7 @@ public final class SnapDojoService implements Disposable {
         if (python == null) { noPython(); return; }
         busy = "Running tests…";
         changed();
-        new Task.Backgroundable(project, "SnapDojo: running tests for “" + a.title + "”", true) {
+        new Task.Backgroundable(project, "AulaHack: running tests for “" + a.title + "”", true) {
             @Override public void run(@NotNull ProgressIndicator indicator) {
                 try {
                     Session session = requireSession();
@@ -812,7 +812,7 @@ public final class SnapDojoService implements Disposable {
                     long passed = report.passed();
                     SnapDojoService.this.notify(passed == results.size()
                                     ? "🎉 All " + passed + " tests passed for “" + a.title + "”!"
-                                    : "🧪 " + passed + "/" + results.size() + " tests passed for “" + a.title + "”. See the Tests tab in the SnapDojo panel.",
+                                    : "🧪 " + passed + "/" + results.size() + " tests passed for “" + a.title + "”. See the Tests tab in the AulaHack panel.",
                             passed == results.size() ? NotificationType.INFORMATION : NotificationType.WARNING);
                 } catch (com.intellij.openapi.progress.ProcessCanceledException e) {
                     throw e;

@@ -79,7 +79,7 @@ public final class SnapDojoPanel extends SimpleToolWindowPanel implements Dispos
         this.svc = SnapDojoService.get(project);
         root.add(buildLogin(), "login");
         root.add(buildMain(), "main");
-        root.add(centered(new JBLabel("Connecting to SnapDojo…")), "loading");
+        root.add(centered(new JBLabel("Connecting to AulaHack…")), "loading");
         setContent(root);
         svc.addListener(this::render, this);
         svc.addChatListener(this::renderChat, this);
@@ -105,7 +105,7 @@ public final class SnapDojoPanel extends SimpleToolWindowPanel implements Dispos
         };
         loginButton.addActionListener(e -> doLogin.run());
         codeField.addActionListener(e -> doLogin.run());
-        JBLabel title = new JBLabel("SnapDojo");
+        JBLabel title = new JBLabel("AulaHack");
         title.setFont(JBUI.Fonts.label(22f).asBold());
         title.setIcon(IconLoaderHolder.LOGO);
         JBLabel intro = new JBLabel("<html>Log in with your <b>student code</b> to open your class projects, run them, check the tests and turn them in.</html>");
@@ -147,10 +147,10 @@ public final class SnapDojoPanel extends SimpleToolWindowPanel implements Dispos
         group.add(new DumbAwareAction("Refresh", "Reload classes and projects", AllIcons.Actions.Refresh) {
             @Override public void actionPerformed(@NotNull AnActionEvent e) { svc.refresh(); }
         });
-        group.add(new DumbAwareAction("Open SnapDojo in Browser", null, AllIcons.General.Web) {
+        group.add(new DumbAwareAction("Open AulaHack in Browser", null, AllIcons.General.Web) {
             @Override public void actionPerformed(@NotNull AnActionEvent e) { BrowserUtil.browse(svc.serverUrl()); }
         });
-        group.add(new DumbAwareAction("SnapDojo Settings", "Python interpreter and test timeout", AllIcons.General.Settings) {
+        group.add(new DumbAwareAction("AulaHack Settings", "Python interpreter and test timeout", AllIcons.General.Settings) {
             @Override public void actionPerformed(@NotNull AnActionEvent e) {
                 ShowSettingsUtil.getInstance().showSettingsDialog(project, SnapDojoConfigurable.class);
             }
@@ -209,9 +209,9 @@ public final class SnapDojoPanel extends SimpleToolWindowPanel implements Dispos
         openBtn.setToolTipText("Open main.py in the editor (downloads your saved work the first time)");
         runBtn.setToolTipText("Run main.py in the Run window — type answers for input() there");
         testBtn.setToolTipText("Run the teacher's tests against your program");
-        saveBtn.setToolTipText("Save your code to SnapDojo (also happens automatically every minute)");
+        saveBtn.setToolTipText("Save your code to AulaHack (also happens automatically every minute)");
         submitBtn.setToolTipText("Turn in your project to your teacher");
-        browserBtn.setToolTipText("This project isn't a Python project: open it in SnapDojo in the browser");
+        browserBtn.setToolTipText("This project isn't a Python project: open it in AulaHack in the browser");
         openBtn.addActionListener(e -> withSelected(svc::open));
         runBtn.addActionListener(e -> withSelected(svc::run));
         testBtn.addActionListener(e -> withSelected(a -> { tabs.setSelectedIndex(1); svc.runTests(a); }));
@@ -322,7 +322,7 @@ public final class SnapDojoPanel extends SimpleToolWindowPanel implements Dispos
         if (!a.dueDate.isEmpty()) b.append(" · 📅 due ").append(esc(a.dueDate));
         b.append("</p>");
         if (!a.isPython()) {
-            b.append("<p>This is a <b>").append(esc(modeLabel(a.mode))).append("</b> project — it runs in SnapDojo in the browser, not in PyCharm. ")
+            b.append("<p>This is a <b>").append(esc(modeLabel(a.mode))).append("</b> project — it runs in AulaHack in the browser, not in PyCharm. ")
                     .append("<a href='browser'>Open it in the browser</a>.</p>");
         }
         if (a.submission != null && (a.submission.stars() > 0 || !a.submission.feedback().isEmpty())) {
@@ -346,8 +346,8 @@ public final class SnapDojoPanel extends SimpleToolWindowPanel implements Dispos
             }
             b.append("<p class='muted'>Your file: <a href='file'>").append(esc(project.getBasePath() != null
                     ? relativize(svc.mainFile(a).toString(), project.getBasePath()) : svc.mainFile(a).toString())).append("</a>");
-            b.append(" · <a href='reload'>reload from SnapDojo</a></p>");
-            b.append("<p class='muted'>Tip: <code>input()</code> works in the Run window — type your answer and press Enter. Your code is saved to SnapDojo every minute while you work.</p>");
+            b.append(" · <a href='reload'>reload from AulaHack</a></p>");
+            b.append("<p class='muted'>Tip: <code>input()</code> works in the Run window — type your answer and press Enter. Your code is saved to AulaHack every minute while you work.</p>");
         }
         return page(b.toString());
     }

@@ -31,7 +31,7 @@ intellijPlatform {
     buildSearchableOptions = false
     pluginConfiguration {
         id = "dev.snapdojo.pycharm"
-        name = "SnapDojo"
+        name = "AulaHack"
         version = project.version.toString()
         ideaVersion {
             sinceBuild = "263"

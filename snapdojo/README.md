@@ -181,9 +181,9 @@ into names before the teacher sees the answer.
 Setup:
 
 ```bash
-npm run agent:install   # adds "SnapDojo Teacher" to ~/.jetbrains/acp.json, creates ~/.snapdojo/agent.json
+npm run agent:install   # adds "AulaHack Teacher" to ~/.jetbrains/acp.json, creates ~/.snapdojo/agent.json
 # fill ~/.snapdojo/agent.json: snapdojo_url, snapdojo_email, snapdojo_password (your teacher login), openai_api_key
-# restart the IDE and pick "SnapDojo Teacher" in the AI chat / Air agent picker
+# restart the IDE and pick "AulaHack Teacher" in the AI chat / Air agent picker
 ```
 
 The settings can also come from env vars (`SNAPDOJO_URL`, `SNAPDOJO_EMAIL`, `SNAPDOJO_PASSWORD`, `OPENAI_API_KEY`,

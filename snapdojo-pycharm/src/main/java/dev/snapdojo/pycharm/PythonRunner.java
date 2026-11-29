@@ -62,7 +62,7 @@ public final class PythonRunner {
         GeneralCommandLine cmd = base(python, file.getParent()).withParameters("-u", file.getFileName().toString());
         KillableColoredProcessHandler handler = new KillableColoredProcessHandler(cmd);
         new RunContentExecutor(project, handler)
-                .withTitle("SnapDojo: " + title)
+                .withTitle("AulaHack: " + title)
                 .withRerun(rerun)
                 .withActivateToolWindow(true)
                 .withFocusToolWindow(true)

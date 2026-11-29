@@ -45,7 +45,7 @@ public final class Workspace {
         o.addProperty("file", MAIN_FILE);
         Files.createDirectories(folder);
         Files.writeString(folder.resolve(META_FILE),
-                "// SnapDojo project link (used by the PyCharm plugin). Don't edit.\n" + o + "\n", StandardCharsets.UTF_8);
+                "// AulaHack project link (used by the PyCharm plugin). Don't edit.\n" + o + "\n", StandardCharsets.UTF_8);
     }
 
     /** The assignment id a file belongs to (by looking for the marker in its folder or a parent), or -1. */

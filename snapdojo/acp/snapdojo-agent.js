@@ -48,9 +48,9 @@ async function login() {
   const email = cfg('SNAPDOJO_EMAIL'), password = cfg('SNAPDOJO_PASSWORD');
   if (!email || !password) throw new Error('Set SNAPDOJO_EMAIL and SNAPDOJO_PASSWORD (env or ~/.snapdojo/agent.json) to your teacher login.');
   const r = await fetch(`${SNAPDOJO_URL}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password, wantToken: true }) }).catch(e => { throw new Error(`Can't reach SnapDojo at ${SNAPDOJO_URL} (${e.message})`); });
+    body: JSON.stringify({ email, password, wantToken: true }) }).catch(e => { throw new Error(`Can't reach AulaHack at ${SNAPDOJO_URL} (${e.message})`); });
   const body = await r.json().catch(() => ({}));
-  if (!r.ok || !body.token) throw new Error(`SnapDojo login failed: ${body.error || r.status}`);
+  if (!r.ok || !body.token) throw new Error(`AulaHack login failed: ${body.error || r.status}`);
   token = body.token;
 }
 async function api(method, url, body, retry = true) {
@@ -59,7 +59,7 @@ async function api(method, url, body, retry = true) {
     body: body ? JSON.stringify(body) : undefined });
   if (r.status === 401 && retry) { token = null; return api(method, url, body, false); }
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || `SnapDojo request failed (${r.status})`);
+  if (!r.ok) throw new Error(data.error || `AulaHack request failed (${r.status})`);
   return data;
 }
 
@@ -206,8 +206,8 @@ const toolSpecs = Object.entries(TOOLS).map(([name, t]) => ({ type: 'function', 
 
 function systemPrompt(s) {
   const notes = readNotes().slice(-20);
-  return `You are SnapDojo's teaching assistant for a programming teacher, inside their IDE. Today is ${new Date().toISOString().slice(0, 10)}.
-SnapDojo is their classroom: students solve projects (Snap! blocks, Logo, Python), run the teacher's tests, may get AI hints, and some projects are bug hunts (fix a planted bug).
+  return `You are AulaHack's teaching assistant for a programming teacher, inside their IDE. Today is ${new Date().toISOString().slice(0, 10)}.
+AulaHack is their classroom: students solve projects (Snap! blocks, Logo, Python), run the teacher's tests, may get AI hints, and some projects are bug hunts (fix a planted bug).
 Your job: help the teacher see their class and decide what to do. You make the teacher a better teacher - you do not decide for them.
 - Ground every claim in tool results: numbers, statuses, code, outputs. Say when data is thin. Never invent students or numbers.
 - Reason in steps: overview -> class_pulse -> student_detail for individuals; analyze_misconceptions when the analysis is missing or stale.
@@ -324,7 +324,7 @@ const handlers = {
     protocolVersion: 1,
     agentCapabilities: { loadSession: false, promptCapabilities: { image: false, audio: false, embeddedContext: true } },
     authMethods: [],
-    agentInfo: { name: 'snapdojo-teacher', title: 'SnapDojo Teacher', version: VERSION },
+    agentInfo: { name: 'snapdojo-teacher', title: 'AulaHack Teacher', version: VERSION },
   }),
   authenticate: () => ({}),
   'session/new': () => {

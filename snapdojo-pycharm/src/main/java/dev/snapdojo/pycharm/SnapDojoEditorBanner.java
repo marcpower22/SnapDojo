@@ -23,20 +23,20 @@ public final class SnapDojoEditorBanner implements EditorNotificationProvider {
             Assignment a = svc.known(aid);
             EditorNotificationPanel p = new EditorNotificationPanel(editor, EditorNotificationPanel.Status.Info);
             if (svc.isLoggedIn() && a == null) {
-                p.setText("SnapDojo project");
-                p.createActionLabel("Load from SnapDojo", () -> svc.selectAssignment(aid));
+                p.setText("AulaHack project");
+                p.createActionLabel("Load from AulaHack", () -> svc.selectAssignment(aid));
                 return p;
             }
             if (!svc.isLoggedIn()) {
-                p.setText("SnapDojo project — log in from the SnapDojo tool window to run tests and turn it in.");
-                p.createActionLabel("Open SnapDojo", () -> {
+                p.setText("AulaHack project — log in from the AulaHack tool window to run tests and turn it in.");
+                p.createActionLabel("Open AulaHack", () -> {
                     var tw = com.intellij.openapi.wm.ToolWindowManager.getInstance(project).getToolWindow("SnapDojo");
                     if (tw != null) tw.show();
                     svc.init();
                 });
                 return p;
             }
-            p.setText("🧩 SnapDojo · " + a.title + " · " + a.statusLabel()
+            p.setText("🧩 AulaHack · " + a.title + " · " + a.statusLabel()
                     + (a.submission != null && a.submission.testsTotal() != null ? " · 🧪 " + a.submission.testsPassed() + "/" + a.submission.testsTotal() : ""));
             p.createActionLabel("▶ Run", () -> svc.run(a));
             if (!a.tests.isEmpty()) p.createActionLabel("🧪 Run tests", () -> {

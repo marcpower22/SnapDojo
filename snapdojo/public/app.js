@@ -25,7 +25,7 @@ const MODES = {
   game: { icon: '🎮', label: 'Game mode', desc: 'Classic Snap! with stage, sprites, motion, looks and sound.' },
   logo: { icon: '🐢', label: 'Logo mode', desc: 'Real Logo (jslogo): type commands like REPEAT 4 [FD 100 RT 90] or write a program with TO … END and draw with the turtle.' },
   terminal: { icon: '💻', label: 'Terminal mode', desc: 'Blocks that read like real code: print, input, variables, loops — output goes to a text console, with a Python-style code view.' },
-  python: { icon: '🐍', label: 'Python mode', desc: 'Real Python text programs (print / input). Students run, test and turn in from the browser, or from PyCharm with the SnapDojo plugin.' },
+  python: { icon: '🐍', label: 'Python mode', desc: 'Real Python text programs (print / input). Students run, test and turn in from the browser, or from PyCharm with the AulaHack plugin.' },
 };
 const modeOf = a => MODES[a && a.mode] ? a.mode : 'game';
 const modePill = a => `<span class="pill mode-${modeOf(a)}">${MODES[modeOf(a)].icon} ${({ game: 'Game', terminal: 'Terminal', logo: 'Logo', python: 'Python' })[modeOf(a)]}</span>`;
@@ -182,12 +182,12 @@ function mountLogo(container) {
 }
 
 // Python mode: a plain code editor. Students can also run their program and the tests right here (py-run.js),
-// or work in PyCharm with the SnapDojo plugin. Teachers write starters and read submissions in it; they get no
+// or work in PyCharm with the AulaHack plugin. Teachers write starters and read submissions in it; they get no
 // run buttons, so student code never runs with a teacher's session. Same interface as mountSnap.
 function mountPython(container) {
   const wrap = document.createElement('div');
   wrap.className = 'py-host';
-  wrap.innerHTML = `<div class="py-note">🐍 Students can run and test this project in the browser, or in <b>PyCharm</b> with the <b>SnapDojo</b> plugin
+  wrap.innerHTML = `<div class="py-note">🐍 Students can run and test this project in the browser, or in <b>PyCharm</b> with the <b>AulaHack</b> plugin
       (tool window → server URL + their login code).</div>
     <textarea class="py-code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
     <div class="py-console hidden">
@@ -227,7 +227,7 @@ function mountPython(container) {
 
   function enableRunning(tests, check) {
     $('.py-console', wrap).classList.remove('hidden');
-    $('.py-note', wrap).innerHTML = '🐍 Run your program and its tests here, or open this project in <b>PyCharm</b> with the <b>SnapDojo</b> plugin.';
+    $('.py-note', wrap).innerHTML = '🐍 Run your program and its tests here, or open this project in <b>PyCharm</b> with the <b>AulaHack</b> plugin.';
     const btn = name => $(`[data-py=${name}]`, wrap);
     const status = $('.py-status', wrap), out = $('.py-output', wrap);
     btn('test').classList.toggle('hidden', !tests.length);
@@ -297,7 +297,7 @@ function mountPython(container) {
 function topbar(crumbs = []) {
   const u = state.user;
   return `<div class="topbar">
-    <a class="logo" href="#/"><span class="mark">🧩</span>SnapDojo</a>
+    <a class="logo" href="#/"><span class="mark">🧩</span>AulaHack</a>
     <div class="crumbs">${crumbs.map(c => `<span>›</span>${c.href ? `<a href="${c.href}">${esc(c.label)}</a>` : `<span>${esc(c.label)}</span>`}`).join('')}</div>
     <div class="spacer"></div>
     ${u ? `<div class="me"><button type="button" class="avatar-btn" id="me-avatar" title="Customise your character" aria-label="Customise your character">${avatar(u.avatar, 32)}</button><span>${esc(u.name)}</span>
@@ -385,7 +385,7 @@ window.addEventListener('hashchange', route);
 // ---------------- login ----------------
 function viewLogin() {
   $app.innerHTML = `<div class="auth-wrap"><div class="auth">
-    <div class="logo"><span class="mark">🧩</span>SnapDojo</div>
+    <div class="logo"><span class="mark">🧩</span>AulaHack</div>
     <p class="muted" style="text-align:center;margin:0">Build with blocks, earn points, grow together.</p>
     <div class="card" style="margin-top:18px">
       <div class="tabs">
@@ -1328,7 +1328,7 @@ async function viewWork(aid) {
      <button class="ghost sm" id="save" disabled>💾 Save</button>
      <button class="good sm" id="submit" disabled>📬 ${sub && sub.status !== 'draft' ? 'Turn in again' : 'Turn in'}</button>`,
     `<div id="fb">${feedbackHTML()}</div>${a.bug_hunt ? `<div class="bug-banner"><b>🐞 Bug hunt</b><br>This program has a bug. Run the tests, work out what goes wrong and fix it. Change as little as you can: no need to rewrite it!</div>` : ''}<h3>Instructions</h3><p class="desc">${esc(a.description) || '<span class="muted">Have fun building!</span>'}</p>
-     ${modeOf(a) === 'python' ? `<p class="small muted">🐍 Best done in <b>PyCharm</b>: open the <b>SnapDojo</b> tool window, log in with your code and open this project. You can also edit, run and test here.</p>` : ''}
+     ${modeOf(a) === 'python' ? `<p class="small muted">🐍 Best done in <b>PyCharm</b>: open the <b>AulaHack</b> tool window, log in with your code and open this project. You can also edit, run and test here.</p>` : ''}
      ${a.test_count ? `<p class="small muted">🧪 ${a.test_count} test${a.test_count > 1 ? 's' : ''} to pass — ${modeOf(a) === 'python' ? 'press <b>Run tests</b> below the code, or run them from PyCharm' : 'open the <b>Tests</b> tab in the terminal'}.${sub && sub.tests_total ? ` Last run: ${sub.tests_passed}/${sub.tests_total} passed.` : ''}</p>` : ''}
      ${a.reward ? `<p class="small muted">⭐ Turn it in to earn ${a.reward} points.</p>` : ''}${a.due_date ? `<p class="small muted">📅 Due ${esc(a.due_date)}</p>` : ''}
      ${a.test_count ? '<div id="hints"></div>' : ''}
