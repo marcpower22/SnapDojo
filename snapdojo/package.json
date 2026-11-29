@@ -1,0 +1,20 @@
+{
+  "name": "snapdojo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A ClassDojo-style classroom for coding with Snap!",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "agent": "node acp/snapdojo-agent.js",
+    "agent:install": "node acp/install.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

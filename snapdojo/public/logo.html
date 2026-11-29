@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Logo (SnapDojo)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- CodeMirror (same build jslogo uses). Optional: falls back to plain textareas offline. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.61.1/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.61.1/addon/runmode/runmode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.61.1/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.61.1/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.61.1/addon/display/placeholder.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.61.1/codemirror.css">
+<script src="/jslogo/cm/logo.js"></script>
+<link rel="stylesheet" href="/jslogo/cm/logo.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:wght@400;600;700;800;900&family=Cabin:wght@400;500;600;700&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column; overflow: hidden;
+    font-family: "Cabin", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #24132e; background: #f2f2f2;
+  }
+  /* same buttons as the SnapDojo site: solid colour with a 3px "key" edge */
+  button {
+    font: inherit; font-weight: 800; font-size: .9rem; cursor: pointer; white-space: nowrap;
+    border: 0; border-radius: 999px; padding: 7px 14px; background: #c04bf2; color: #24132e;
+    box-shadow: 0 3px 0 #8a24b8; transition: transform .05s, filter .15s;
+  }
+  button:hover { filter: brightness(1.06); }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a24b8; }
+  button:focus-visible { outline: 2px solid #c04bf2; outline-offset: 2px; }
+  button#run { background: #70f63f; color: #24132e; box-shadow: 0 3px 0 #2b7a12; }
+  button.ghost { background: #fff; color: #24132e; box-shadow: inset 0 0 0 1.5px #e6c4f7; }
+  button.ghost:hover { background: #faf5fd; filter: none; }
+  button.ghost:active { transform: translateY(1px); box-shadow: inset 0 0 0 2px #e4d9ea; }
+  button.stop { background: #d53f88; color: #fff; box-shadow: 0 3px 0 #a82567; }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  .bar { display: flex; gap: 8px; align-items: center; padding: 8px 12px 10px; background: #fff; border-bottom: 1px solid #e4d9ea; flex-wrap: wrap; }
+  .bar .grow { flex: 1; }
+  .bar .hint { color: #675a6e; font-size: .8rem; }
+  body.running #run { display: none; }
+  body:not(.running) #stop { display: none; }
+
+  .main { flex: 1; display: flex; min-height: 0; }
+  .left { flex: 1.3; display: flex; flex-direction: column; min-width: 0; padding: 10px; gap: 8px; }
+  .right { flex: 1; display: flex; flex-direction: column; min-width: 260px; max-width: 560px; border-left: 1px solid #e4d9ea; background: #fff; }
+
+  /* jslogo display: drawing canvas + turtle canvas + text overlay */
+  #display { position: relative; flex: 1; min-height: 120px; background: #fff; border-radius: 16px; overflow: hidden;
+    box-shadow: 0 2px 0 rgba(36, 19, 46, .06), 0 8px 24px rgba(36, 19, 46, .06); }
+  #display canvas { position: absolute; left: 0; top: 0; }
+  #sandbox { z-index: 0; }
+  #turtle { z-index: 1; }
+  #overlay {
+    position: absolute; inset: 0; z-index: 2; padding: 10px; margin: 0; overflow: auto;
+    white-space: pre-wrap; font: 13px monospace; color: black; background: transparent;
+  }
+  #error {
+    position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: none;
+    padding: 6px 14px; background: #fbe8f1; color: #a82567; font-weight: 700; border-top: 2px solid #d53f88;
+  }
+  #error.shown { display: block; }
+
+  /* command line */
+  .cmd { display: flex; align-items: center; gap: 6px; background: #fff; border: 2px solid #e4d9ea; border-radius: 12px; padding: 5px 8px; }
+  .cmd:focus-within { border-color: #8a24b8; }
+  .cmd .q { font: 900 16px ui-monospace, Menlo, monospace; color: #8a24b8; padding: 0 4px; }
+  .cmd .field { flex: 1; min-width: 0; }
+  #cmdline { width: 100%; border: 0; outline: 0; font: 14px ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; padding: 4px; }
+  .cmd .CodeMirror { height: auto; font: 14px ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; background: transparent; }
+  .cmd .CodeMirror-scroll { overflow: hidden !important; }
+
+  /* side tabs */
+  /* segmented tabs, like the site's login switch */
+  .tabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 8px; padding: 3px; border-radius: 12px; background: #f2f2f2; }
+  .tabs button { flex: 1; background: transparent; color: #675a6e; box-shadow: none; border-radius: 9px; padding: 6px 8px; }
+  .tabs button:hover { color: #24132e; filter: none; }
+  .tabs button:active { transform: none; box-shadow: none; }
+  .tabs button.on { background: #fff; color: #24132e; box-shadow: 0 1px 3px rgba(36, 19, 46, .12); }
+  .pane { flex: 1; min-height: 0; display: none; overflow: auto; }
+  .pane.on { display: flex; flex-direction: column; }
+  #pane-program .field { flex: 1; min-height: 0; display: flex; }
+  #program { flex: 1; width: 100%; border: 0; outline: 0; resize: none; font: 14px/1.4 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; padding: 10px; }
+  #pane-program .CodeMirror { flex: 1; height: 100%; font: 14px/1.4 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; }
+  .pane-foot { padding: 6px 10px; font-size: .78rem; color: #675a6e; border-top: 1px solid #e4d9ea; }
+  #pane-reference iframe { flex: 1; border: 0; width: 100%; }
+  .snippet { margin: 8px; border: 2px solid #e4d9ea; border-radius: 12px; cursor: pointer; position: relative; }
+  .snippet:hover { border-color: #8a24b8; background: #faf5fd; }
+  .snippet pre { margin: 0; padding: 8px 10px; font: 12.5px/1.35 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; white-space: pre-wrap; }
+  .snippet .acts { position: absolute; right: 6px; top: 6px; display: none; gap: 4px; }
+  .snippet:hover .acts { display: flex; }
+  .snippet .acts button { padding: 3px 8px; font-size: .75rem; }
+  .empty { color: #675a6e; padding: 20px; text-align: center; font-size: .9rem; }
+  .readonly-note { display: none; padding: 6px 10px; background: #fff2c1; color: #6b5a12; font-size: .8rem; border-bottom: 1px solid #e4d9ea; }
+
+  @media (max-width: 760px) {
+    .main { flex-direction: column; }
+    .right { max-width: none; min-width: 0; border-left: 0; border-top: 1px solid #e4d9ea; flex: 1; }
+  }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <button id="run" title="Run the whole program (Ctrl+Enter)">▶ Run program</button>
+    <button id="stop" class="stop" title="Stop">■ Stop</button>
+    <button id="cs" class="ghost" title="clearscreen: erase the drawing and send the turtle home">🧽 Clear screen</button>
+    <button id="ct" class="ghost" title="cleartext: erase printed text">Clear text</button>
+    <div class="grow"></div>
+    <span class="hint">jslogo · type commands after <b>?</b> or write a program →</span>
+  </div>
+  <div class="main">
+    <div class="left">
+      <div id="display">
+        <canvas id="sandbox" width="450" height="250"></canvas>
+        <canvas id="turtle" width="450" height="250"></canvas>
+        <div id="overlay"></div>
+        <div id="error"></div>
+      </div>
+      <div class="cmd" title="Type a Logo command and press Enter. ↑/↓ for history.">
+        <span class="q">?</span>
+        <div class="field"><input id="cmdline" autocomplete="off" spellcheck="false" placeholder="repeat 4 [fd 100 rt 90]"></div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="tabs">
+        <button data-tab="program" class="on">📝 Program</button>
+        <button data-tab="library">Procedures</button>
+        <button data-tab="history">History</button>
+        <button data-tab="examples">Examples</button>
+        <button data-tab="reference">Reference</button>
+      </div>
+      <div class="pane on" id="pane-program">
+        <div class="readonly-note" id="legacy-note"></div>
+        <div class="field"><textarea id="program" spellcheck="false" placeholder="; Your Logo program. It is saved with your project.&#10;to square :size&#10;  repeat 4 [fd :size rt 90]&#10;end&#10;&#10;clearscreen&#10;square 100"></textarea></div>
+        <div class="pane-foot">▶ Run program (Ctrl+Enter) runs everything here. Only this program is saved — copy procedures you made at the <b>?</b> prompt from the Procedures tab.</div>
+      </div>
+      <div class="pane" id="pane-library"><div class="snippets"></div><div class="empty">Procedures you define with <code>TO … END</code> show up here.</div></div>
+      <div class="pane" id="pane-history"><div class="snippets"></div><div class="empty">Commands you type at the <b>?</b> prompt show up here.</div></div>
+      <div class="pane" id="pane-examples"><div class="snippets"></div></div>
+      <div class="pane" id="pane-reference"><iframe data-src="/jslogo/language.html" title="Logo language reference"></iframe></div>
+    </div>
+  </div>
+
+<script src="/jslogo/floodfill.js"></script>
+<script src="/jslogo/logo.js"></script>
+<script src="/jslogo/turtle.js"></script>
+<script src="/jslogo/dialog.js"></script>
+<script>
+/* SnapDojo Logo mode: the real jslogo interpreter (LogoInterpreter + CanvasTurtle).
+   The parent page drives it through window.SnapDojoLogo after {type:'logo-ready'}. */
+'use strict';
+(function () {
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  const hasCM = typeof CodeMirror !== 'undefined';
+  const overlay = $('#overlay'), errorEl = $('#error');
+
+  // ---------- interpreter ----------
+  const tick = v => new Promise(r => setTimeout(() => r(v), 0));
+  const stream = {
+    read: s => Dialog.prompt(s || ''),
+    write(...args) { overlay.innerHTML += args.map(esc).join(''); overlay.scrollTop = overlay.scrollHeight; return tick(); },
+    clear() { overlay.innerHTML = ''; return tick(); },
+    readback: () => tick(overlay.innerHTML),
+    get textsize() { return parseFloat(overlay.style.fontSize) || 13; },
+    set textsize(h) { overlay.style.fontSize = Math.max(h, 1) + 'px'; },
+    get font() { return overlay.style.fontFamily || 'monospace'; },
+    set font(n) { overlay.style.fontFamily = ['serif', 'sans-serif', 'cursive', 'fantasy', 'monospace'].includes(n) ? n : JSON.stringify(n); },
+    get color() { return overlay.style.color || 'black'; },
+    set color(c) { overlay.style.color = c; },
+  };
+
+  const sandbox = $('#sandbox'), turtleCanvas = $('#turtle');
+  fitCanvases(false);
+  const turtle = new CanvasTurtle(sandbox.getContext('2d'), turtleCanvas.getContext('2d'), sandbox.width, sandbox.height, overlay);
+  const logo = new LogoInterpreter(turtle, stream, (name, def) => library(name, def));
+  logo.run('cs');
+
+  // ---------- canvas sizing (keeps the drawing on resize) ----------
+  function fitCanvases(keep) {
+    const r = $('#display').getBoundingClientRect();
+    const w = Math.max(50, Math.floor(r.width)), h = Math.max(50, Math.floor(r.height));
+    if (w === sandbox.width && h === sandbox.height) return;
+    let copy = null;
+    if (keep) { copy = document.createElement('canvas'); copy.width = sandbox.width; copy.height = sandbox.height; copy.getContext('2d').drawImage(sandbox, 0, 0); }
+    [sandbox, turtleCanvas].forEach(c => { c.width = w; c.height = h; });
+    if (keep && typeof turtle !== 'undefined') {
+      turtle.resize(w, h);
+      turtle.clear(); // paint background colour
+      const ctx = sandbox.getContext('2d');
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(copy, Math.round((w - copy.width) / 2), Math.round((h - copy.height) / 2));
+      ctx.restore();
+    }
+  }
+  let resizeTimer;
+  new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => fitCanvases(true), 60); }).observe($('#display'));
+
+  // ---------- running ----------
+  let runs = 0;
+  async function run(code) {
+    if (!code.trim()) return;
+    errorEl.classList.remove('shown');
+    runs++; document.body.classList.add('running');
+    try { await logo.run(code); }
+    catch (e) { errorEl.textContent = e.message; errorEl.classList.add('shown'); }
+    finally { if (--runs === 0) document.body.classList.remove('running'); }
+  }
+  function stop() { logo.bye(); }
+  $('#run').onclick = () => run(program.get());
+  $('#stop').onclick = stop;
+  $('#cs').onclick = () => { errorEl.classList.remove('shown'); run('clearscreen'); };
+  $('#ct').onclick = () => run('cleartext');
+
+  // ---------- editors ----------
+  const BRACKETS = '()[]{}';
+  const program = (() => {
+    const ta = $('#program');
+    if (!hasCM) return { get: () => ta.value, set: v => { ta.value = v; }, onChange: f => ta.addEventListener('input', f), setReadOnly: ro => { ta.readOnly = ro; }, focus: () => ta.focus() };
+    const cm = CodeMirror.fromTextArea(ta, { mode: 'logo', lineNumbers: true, matchBrackets: true, autoCloseBrackets: { pairs: BRACKETS, explode: BRACKETS }, lineComment: ';', placeholder: ta.placeholder });
+    return { get: () => cm.getValue(), set: v => { cm.setValue(v); cm.clearHistory(); }, onChange: f => cm.on('change', f), setReadOnly: ro => cm.setOption('readOnly', ro), focus: () => cm.focus(), refresh: () => cm.refresh() };
+  })();
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.target.closest('.cmd')) { e.preventDefault(); run(program.get()); }
+    if (e.key === 'Escape' && document.body.classList.contains('running')) stop();
+  });
+
+  // command line with history (like jslogo's single-line input)
+  const hist = []; let hpos = -1;
+  const cmd = (() => {
+    const input = $('#cmdline');
+    const submit = () => {
+      const v = cmd.get(); if (!v.trim()) return;
+      if (hist[hist.length - 1] !== v) { hist.push(v); addSnippet('#pane-history', v); }
+      hpos = -1; cmd.set(''); run(v);
+    };
+    const step = d => {
+      if (!hist.length) return;
+      hpos = hpos === -1 ? (d < 0 ? hist.length - 1 : 0) : (hpos + d + hist.length) % hist.length;
+      cmd.set(hist[hpos]);
+    };
+    if (!hasCM) {
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); submit(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); step(1); }
+      });
+      return { get: () => input.value, set: v => { input.value = v; }, focus: () => input.focus() };
+    }
+    const cm = CodeMirror(el => input.replaceWith(el), {
+      value: '', mode: 'logo', matchBrackets: true, autoCloseBrackets: { pairs: BRACKETS, explode: false }, placeholder: input.placeholder,
+      extraKeys: { Enter: submit, Up: () => step(-1), Down: () => step(1) },
+    });
+    cm.on('beforeChange', (_, ch) => { if (ch.text.length > 1) ch.update(ch.from, ch.to, [ch.text.join(' ')]); }); // keep it one line
+    return { get: () => cm.getValue(), set: v => { cm.setValue(v); cm.setCursor({ line: 0, ch: v.length }); }, focus: () => cm.focus() };
+  })();
+
+  // ---------- side panes ----------
+  $$('.tabs button').forEach(b => b.onclick = () => {
+    $$('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+    $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + b.dataset.tab));
+    const f = $('#pane-reference iframe'); if (b.dataset.tab === 'reference' && !f.src) f.src = f.dataset.src;
+    if (b.dataset.tab === 'program' && program.refresh) program.refresh();
+  });
+  const libSnips = new Map();
+  function addSnippet(paneSel, text, key, actions) {
+    const pane = $(paneSel), list = pane.querySelector('.snippets'), empty = pane.querySelector('.empty');
+    let el = key && libSnips.get(key);
+    if (!el) { el = document.createElement('div'); el.className = 'snippet'; if (key) libSnips.set(key, el); list.appendChild(el); }
+    el.innerHTML = '<pre></pre><div class="acts"></div>';
+    if (hasCM && CodeMirror.runMode) CodeMirror.runMode(text, 'logo', el.firstChild); else el.firstChild.textContent = text;
+    el.title = 'Click to put this on the ? command line';
+    el.onclick = () => { cmd.set(text.replace(/\s*\n\s*/g, ' ')); cmd.focus(); };
+    (actions || []).forEach(([label, fn]) => {
+      const b = document.createElement('button'); b.className = 'ghost'; b.textContent = label;
+      b.onclick = e => { e.stopPropagation(); fn(); };
+      el.lastChild.appendChild(b);
+    });
+    if (empty) empty.style.display = 'none';
+    if (!key) list.scrollTop = list.scrollHeight;
+  }
+  function library(name, def) {
+    if (!def) { const el = libSnips.get(name); if (el) { el.remove(); libSnips.delete(name); } return; }
+    addSnippet('#pane-library', def, name, [['＋ Add to program', () => {
+      const cur = program.get().replace(/\s+$/, '');
+      program.set((cur ? cur + '\n\n' : '') + def + '\n');
+      $('.tabs [data-tab="program"]').click();
+    }]]);
+  }
+  fetch('/jslogo/examples.txt').then(r => r.ok ? r.text() : '').then(t => {
+    t.split(/\n\n/g).filter(s => s.trim()).forEach(s => addSnippet('#pane-examples', s.trim(), null, [['Open in program', () => {
+      program.set(s.trim() + '\n'); $('.tabs [data-tab="program"]').click();
+    }]]));
+    $('#pane-examples').scrollTop = 0;
+  }).catch(() => {});
+  // examples clicked in the reference iframe
+  window.addEventListener('message', e => {
+    if (e.source === $('#pane-reference iframe').contentWindow && e.data && typeof e.data.example === 'string') { cmd.set(e.data.example); cmd.focus(); }
+  });
+
+  // ---------- project API for the parent page ----------
+  let savedText = '';
+  const isLegacy = t => /^\s*<(project|snapdata)\b/.test(t || '');
+  window.SnapDojoLogo = {
+    load(text) {
+      stop();
+      let src = text || '';
+      const note = $('#legacy-note');
+      if (isLegacy(src)) {
+        note.textContent = 'This project was made with the old Snap!-based Logo mode and cannot be opened here. Start a new Logo program below.';
+        note.style.display = 'block'; src = '';
+      } else note.style.display = 'none';
+      program.set(src); savedText = program.get();
+      logo.run('erall cs cleartext').catch(() => {});
+      errorEl.classList.remove('shown');
+    },
+    text: () => program.get(),
+    dirty: () => program.get() !== savedText,
+    clean() { savedText = program.get(); },
+    stop,
+    run: () => run(program.get()),
+    thumbnail(w = 320, h = 240) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = turtle.bgcolor || '#fff'; ctx.fillRect(0, 0, w, h);
+      const s = Math.min(w / sandbox.width, h / sandbox.height), dw = sandbox.width * s, dh = sandbox.height * s;
+      ctx.drawImage(sandbox, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      ctx.drawImage(turtleCanvas, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      return c.toDataURL('image/png');
+    },
+    focus: () => cmd.focus(),
+  };
+  window.parent.postMessage({ type: 'logo-ready' }, location.origin);
+})();
+</script>
+</body>
+</html>

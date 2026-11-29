@@ -1,0 +1,12 @@
+# Only the SnapDojo projects are tracked: everything else in this folder stays local
+/*
+!/.gitignore
+!/README.md
+!/snapdojo/
+!/snapdojo-pycharm/
+
+# never commit databases, session secrets or keys
+data/
+*.db
+*.db-*
+.env

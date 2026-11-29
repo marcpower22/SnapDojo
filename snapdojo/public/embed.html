@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Snap! (SnapDojo)</title>
+        <base href="/snap/">
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aleo:wght@400;600;700;800;900&family=Cabin:wght@400;500;600;700&display=swap">
+        <script src="src/morphic.js?version=2026-11-10"></script>
+        <script src="src/symbols.js?version=2026-10-19"></script>
+        <script src="src/widgets.js?version=2026-10-10"></script>
+        <script src="src/blocks.js?version=2026-11-10"></script>
+        <script src="src/threads.js?version=2026-11-11"></script>
+        <script src="src/objects.js?version=2026-11-08"></script>
+        <script src="src/scenes.js?version=2026-10-16"></script>
+        <script src="src/gui.js?version=2026-11-14"></script>
+        <script src="src/paint.js?version=2026-10-10"></script>
+        <script src="src/lists.js?version=2026-11-13"></script>
+        <script src="src/byob.js?version=2026-11-10"></script>
+        <script src="src/tables.js?version=2026-08-17"></script>
+        <script src="src/sketch.js?version=2023-05-24"></script>
+        <script src="src/video.js?version=2019-06-27"></script>
+        <script src="src/maps.js?version=2021-06-15"></script>
+        <script src="src/extensions.js?version=2026-11-06"></script>
+        <script src="src/xml.js?version=2021-07-05"></script>
+        <script src="src/store.js?version=2026-10-16"></script>
+        <script src="src/locale.js?version=2026-11-11"></script>
+        <script src="src/cloud.js?version=2023-04-12"></script>
+        <script src="src/api.js?version=2026-08-09"></script>
+        <script src="src/embroider.js?version=2024-05-09"></script>
+        <script src="src/sha512.js?version=2019-06-27"></script>
+        <script src="src/FileSaver.min.js?version=2019-06-27"></script>
+        <script src="src/santa.js?version=2025-12-01"></script>
+        <script src="/snap-theme.js"></script>
+        <script src="/snap-terminal.js"></script>
+        <script src="/snap-logo.js"></script>
+        <script>
+            // Snap! host page for SnapDojo. The parent page (same origin) talks to
+            // the IDE through window.snapIDE once it posts {type: 'snap-ready'}.
+            var world;
+            // Snap! draws text on a canvas with Cabin (see snap-theme.js), so wait until the
+            // web font is ready before building the world (falls back after 2s if offline).
+            window.onload = function () {
+                var go = start, once = function () { if (go) { var f = go; go = null; f(); } };
+                if (document.fonts && document.fonts.load) {
+                    Promise.all([
+                        document.fonts.load('400 14px "Cabin"'),
+                        document.fonts.load('700 14px "Cabin"')
+                    ]).then(once, once);
+                    setTimeout(once, 2000);
+                } else { once(); }
+            };
+            function start() {
+                var FPS = 60, lastTime = 0, started = Date.now(), frames = 0,
+                    loop = (timestamp) => {
+                        requestAnimationFrame(loop);
+                        if (timestamp - lastTime < 1000 / FPS) {return; }
+                        world.doOneCycle();
+                        lastTime = Math.max(lastTime + 1000 / FPS, timestamp - 1000 / FPS);
+                    };
+                world = new WorldMorph(document.getElementById('world'));
+                var ide = new IDE_Morph({
+                    noCloud: true,
+                    noExitWarning: true,
+                    noDevWarning: true
+                });
+                ide.openIn(world);
+                window.snapIDE = ide;
+                window.SnapDojoSetupTerminal(ide); // no-op unless ?mode=terminal
+                requestAnimationFrame(loop);
+
+                // Wait until Snap! has finished its own async startup (language
+                // loading, url anchors) so a project we load is not replaced.
+                function settled() {
+                    var wanted = ide.userLanguage, lang = SnapTranslator.language;
+                    var langDone = !wanted || wanted.indexOf('en') === 0 ||
+                        lang === wanted || wanted.indexOf(lang) === 0;
+                    return ide.onNextStep === null && !ide.loadNewProject && langDone;
+                }
+                (function check() {
+                    if ((settled() && ++frames > 3) || Date.now() - started > 6000) {
+                        window.parent.postMessage({type: 'snap-ready'}, location.origin);
+                    } else {
+                        setTimeout(check, 50);
+                    }
+                })();
+            }
+        </script>
+    </head>
+    <body style="margin: 0; overflow: hidden; background: #f2f2f2;">
+        <canvas id="world" tabindex="1" style="position: absolute;"></canvas>
+    </body>
+</html>
