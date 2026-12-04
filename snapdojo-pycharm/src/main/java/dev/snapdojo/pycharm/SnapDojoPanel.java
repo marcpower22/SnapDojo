@@ -13,6 +13,7 @@ import com.intellij.openapi.ui.ComboBox;
 import com.intellij.openapi.ui.SimpleToolWindowPanel;
 import com.intellij.ui.*;
 import com.intellij.ui.components.*;
+import com.intellij.util.text.DateFormatUtil;
 import com.intellij.util.ui.FormBuilder;
 import com.intellij.util.ui.HTMLEditorKitBuilder;
 import com.intellij.util.ui.JBUI;
@@ -23,7 +24,12 @@ import org.jetbrains.annotations.NotNull;
 import javax.swing.*;
 import javax.swing.event.HyperlinkEvent;
 import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Objects;
 
@@ -47,6 +53,17 @@ public final class SnapDojoPanel extends SimpleToolWindowPanel implements Dispos
     private final JEditorPane details = html();
     private final JEditorPane testsPane = html();
     private final JBTabbedPane tabs = new JBTabbedPane();
+    private static final int CHAT_TAB = 2, MAX_MESSAGE = 1000;
+    private final JEditorPane chatPane = html();
+    private final JBTextArea chatInput = new JBTextArea(2, 20);
+    private final JButton sendBtn = new JButton("Send");
+    private final JBLabel chatError = new JBLabel();
+    private final Map<Long, String> drafts = new HashMap<>(); // unsent text, per project
+    private long chatShown = -1;
+    private String chatHtml = "";
+    private boolean sending;
+    private int ticks;
+    private final javax.swing.Timer chatTimer = new javax.swing.Timer(4000, e -> pollChat());
     private final JButton openBtn = new JButton("Open", AllIcons.Actions.MenuOpen);
     private final JButton runBtn = new JButton("Run", AllIcons.Actions.Execute);
     private final JButton testBtn = new JButton("Run tests", AllIcons.RunConfigurations.TestState.Run);
@@ -62,14 +79,16 @@ public final class SnapDojoPanel extends SimpleToolWindowPanel implements Dispos
         this.svc = SnapDojoService.get(project);
         root.add(buildLogin(), "login");
         root.add(buildMain(), "main");
-        root.add(centered(new JBLabel("Connecting to SnapDojo…")), "loading");
+        root.add(centered(new JBLabel("Connecting to AulaHack…")), "loading");
         setContent(root);
         svc.addListener(this::render, this);
+        svc.addChatListener(this::renderChat, this);
         svc.init();
         render();
+        chatTimer.start();
     }
 
-    @Override public void dispose() {}
+    @Override public void dispose() { chatTimer.stop(); }
 
     // ---------- building ----------
     private JComponent buildLogin() {
@@ -86,7 +105,7 @@ public final class SnapDojoPanel extends SimpleToolWindowPanel implements Dispos
         };
         loginButton.addActionListener(e -> doLogin.run());
         codeField.addActionListener(e -> doLogin.run());
-        JBLabel title = new JBLabel("SnapDojo");
+        JBLabel title = new JBLabel("AulaHack");
         title.setFont(JBUI.Fonts.label(22f).asBold());
         title.setIcon(IconLoaderHolder.LOGO);
         JBLabel intro = new JBLabel("<html>Log in with your <b>student code</b> to open your class projects, run them, check the tests and turn them in.</html>");
@@ -128,10 +147,10 @@ public final class SnapDojoPanel extends SimpleToolWindowPanel implements Dispos
         group.add(new DumbAwareAction("Refresh", "Reload classes and projects", AllIcons.Actions.Refresh) {
             @Override public void actionPerformed(@NotNull AnActionEvent e) { svc.refresh(); }
         });
-        group.add(new DumbAwareAction("Open SnapDojo in Browser", null, AllIcons.General.Web) {
+        group.add(new DumbAwareAction("Open AulaHack in Browser", null, AllIcons.General.Web) {
             @Override public void actionPerformed(@NotNull AnActionEvent e) { BrowserUtil.browse(svc.serverUrl()); }
         });
-        group.add(new DumbAwareAction("SnapDojo Settings", "Python interpreter and test timeout", AllIcons.General.Settings) {
+        group.add(new DumbAwareAction("AulaHack Settings", "Python interpreter and test timeout", AllIcons.General.Settings) {
             @Override public void actionPerformed(@NotNull AnActionEvent e) {
                 ShowSettingsUtil.getInstance().showSettingsDialog(project, SnapDojoConfigurable.class);
             }
@@ -156,6 +175,8 @@ public final class SnapDojoPanel extends SimpleToolWindowPanel implements Dispos
                 setIcon("python".equals(mode) ? AllIcons.Nodes.Console : AllIcons.General.Web);
                 append(Assignment.str(a, "title"), "python".equals(mode) ? SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES : SimpleTextAttributes.REGULAR_ATTRIBUTES);
                 append("  " + modeLabel(mode), SimpleTextAttributes.GRAYED_SMALL_ATTRIBUTES);
+                int unread = svc.unread(a.get("id").getAsLong());
+                if (unread > 0) append("  💬 " + unread + " new", SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES);
                 String st = Assignment.str(a, "my_status");
                 SimpleTextAttributes attr = switch (st) {
                     case "reviewed" -> new SimpleTextAttributes(SimpleTextAttributes.STYLE_SMALLER, JBColor.namedColor("Label.successForeground", new JBColor(0x1a7f37, 0x57ab5a)));
@@ -181,14 +202,16 @@ public final class SnapDojoPanel extends SimpleToolWindowPanel implements Dispos
 
         tabs.addTab("Project", new JBScrollPane(details));
         tabs.addTab("Tests", new JBScrollPane(testsPane));
+        tabs.addTab("Chat", buildChat());
+        tabs.addChangeListener(e -> { if (tabs.getSelectedIndex() == CHAT_TAB) SwingUtilities.invokeLater(this::pollChat); });
 
         // action buttons
         openBtn.setToolTipText("Open main.py in the editor (downloads your saved work the first time)");
         runBtn.setToolTipText("Run main.py in the Run window — type answers for input() there");
         testBtn.setToolTipText("Run the teacher's tests against your program");
-        saveBtn.setToolTipText("Save your code to SnapDojo (also happens automatically every minute)");
+        saveBtn.setToolTipText("Save your code to AulaHack (also happens automatically every minute)");
         submitBtn.setToolTipText("Turn in your project to your teacher");
-        browserBtn.setToolTipText("This project isn't a Python project: open it in SnapDojo in the browser");
+        browserBtn.setToolTipText("This project isn't a Python project: open it in AulaHack in the browser");
         openBtn.addActionListener(e -> withSelected(svc::open));
         runBtn.addActionListener(e -> withSelected(svc::run));
         testBtn.addActionListener(e -> withSelected(a -> { tabs.setSelectedIndex(1); svc.runTests(a); }));
@@ -227,6 +250,9 @@ public final class SnapDojoPanel extends SimpleToolWindowPanel implements Dispos
         try {
             String busy = svc.busy(), err = svc.error();
             if (!svc.isLoggedIn()) {
+                drafts.clear(); // the next student must not see them
+                chatShown = -1;
+                chatInput.setText("");
                 boolean connecting = busy != null && busy.startsWith("Connecting");
                 cards.show(root, connecting ? "loading" : "login");
                 loginButton.setEnabled(busy == null);
@@ -275,6 +301,11 @@ public final class SnapDojoPanel extends SimpleToolWindowPanel implements Dispos
             testsPane.setText(a == null ? page("") : testsHtml(a, svc.lastReport()));
             testsPane.setCaretPosition(0);
             tabs.setTitleAt(1, a != null && !a.tests.isEmpty() ? "Tests (" + a.tests.size() + ")" : "Tests");
+            renderChat();
+            if (a != null && svc.takeChatRequest(a.id)) {
+                tabs.setSelectedIndex(CHAT_TAB);
+                SwingUtilities.invokeLater(chatInput::requestFocusInWindow);
+            }
 
             if (err != null) { status.setForeground(JBColor.RED); status.setText(err); }
             else { status.setForeground(UIUtil.getContextHelpForeground()); status.setText(busy != null ? busy : "Connected to " + svc.serverUrl()); }
@@ -291,7 +322,7 @@ public final class SnapDojoPanel extends SimpleToolWindowPanel implements Dispos
         if (!a.dueDate.isEmpty()) b.append(" · 📅 due ").append(esc(a.dueDate));
         b.append("</p>");
         if (!a.isPython()) {
-            b.append("<p>This is a <b>").append(esc(modeLabel(a.mode))).append("</b> project — it runs in SnapDojo in the browser, not in PyCharm. ")
+            b.append("<p>This is a <b>").append(esc(modeLabel(a.mode))).append("</b> project — it runs in AulaHack in the browser, not in PyCharm. ")
                     .append("<a href='browser'>Open it in the browser</a>.</p>");
         }
         if (a.submission != null && (a.submission.stars() > 0 || !a.submission.feedback().isEmpty())) {
@@ -315,8 +346,8 @@ public final class SnapDojoPanel extends SimpleToolWindowPanel implements Dispos
             }
             b.append("<p class='muted'>Your file: <a href='file'>").append(esc(project.getBasePath() != null
                     ? relativize(svc.mainFile(a).toString(), project.getBasePath()) : svc.mainFile(a).toString())).append("</a>");
-            b.append(" · <a href='reload'>reload from SnapDojo</a></p>");
-            b.append("<p class='muted'>Tip: <code>input()</code> works in the Run window — type your answer and press Enter. Your code is saved to SnapDojo every minute while you work.</p>");
+            b.append(" · <a href='reload'>reload from AulaHack</a></p>");
+            b.append("<p class='muted'>Tip: <code>input()</code> works in the Run window — type your answer and press Enter. Your code is saved to AulaHack every minute while you work.</p>");
         }
         return page(b.toString());
     }
@@ -418,6 +449,96 @@ public final class SnapDojoPanel extends SimpleToolWindowPanel implements Dispos
             case "logo" -> "🐢 Logo";
             default -> "🎮 Game (Snap!)";
         };
+    }
+
+    // ---------- chat ----------
+    private JComponent buildChat() {
+        chatInput.setLineWrap(true);
+        chatInput.setWrapStyleWord(true);
+        chatInput.getEmptyText().setText("What are you stuck on?");
+        chatInput.setToolTipText("Enter sends, Shift+Enter starts a new line");
+        chatInput.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "send");
+        chatInput.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK), "insert-break");
+        chatInput.getActionMap().put("send", new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent e) { sendChat(); }
+        });
+        sendBtn.addActionListener(e -> sendChat());
+        chatError.setForeground(JBColor.RED);
+        chatError.setAllowAutoWrapping(true);
+        JPanel row = new JPanel(new BorderLayout(JBUI.scale(4), 0));
+        row.add(new JBScrollPane(chatInput), BorderLayout.CENTER);
+        row.add(sendBtn, BorderLayout.EAST);
+        JPanel form = new JPanel(new BorderLayout());
+        form.setBorder(JBUI.Borders.empty(4, 8));
+        form.add(chatError, BorderLayout.NORTH);
+        form.add(row, BorderLayout.CENTER);
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(new JBScrollPane(chatPane), BorderLayout.CENTER);
+        panel.add(form, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    /** Every few seconds: the selected project's thread, and now and then the unread counts of the class. */
+    private void pollChat() {
+        if (!svc.isLoggedIn()) return;
+        Assignment a = svc.selected();
+        if (a != null) svc.refreshChat(a.id, chatPane.isShowing());
+        if (++ticks % 4 == 0) svc.refreshUnread();
+    }
+
+    private void sendChat() {
+        Assignment a = svc.selected();
+        String text = chatInput.getText().trim();
+        if (a == null || text.isEmpty() || sending) return;
+        if (text.length() > MAX_MESSAGE) { chatError.setText("Messages can be up to " + MAX_MESSAGE + " characters."); return; }
+        long aid = a.id;
+        sending = true;
+        sendBtn.setEnabled(false);
+        chatError.setText("");
+        svc.sendMessage(aid, text, failure -> {
+            sending = false;
+            sendBtn.setEnabled(svc.selected() != null);
+            if (failure != null) { chatError.setText(failure); return; } // the text stays, to try again
+            if (chatShown == aid) { if (chatInput.getText().trim().equals(text)) chatInput.setText(""); }
+            else drafts.remove(aid);
+        });
+    }
+
+    private void renderChat() {
+        Assignment a = svc.selected();
+        long aid = a == null ? -1 : a.id;
+        if (aid != chatShown) { // never carry a half-written message over to another project
+            if (chatShown >= 0) drafts.put(chatShown, chatInput.getText());
+            chatShown = aid;
+            chatInput.setText(drafts.getOrDefault(aid, ""));
+            chatError.setText("");
+            if (aid >= 0) SwingUtilities.invokeLater(this::pollChat);
+        }
+        chatInput.setEnabled(a != null);
+        sendBtn.setEnabled(a != null && !sending);
+        int unread = a == null ? 0 : svc.unread(aid);
+        tabs.setTitleAt(CHAT_TAB, unread > 0 ? "Chat (" + unread + ")" : "Chat");
+        projectList.repaint();
+        String body = chatBody(a, svc.chat());
+        if (body.equals(chatHtml)) return; // keeps the scroll position and any selected text
+        chatHtml = body;
+        chatPane.setText(page(body));
+        SwingUtilities.invokeLater(() -> chatPane.setCaretPosition(chatPane.getDocument().getLength()));
+    }
+
+    private static String chatBody(Assignment a, SnapDojoService.Chat chat) {
+        if (a == null) return "<p class='muted'>Pick a project above.</p>";
+        if (chat == null || chat.assignmentId() != a.id) return "<p class='muted'>Loading messages…</p>";
+        if (chat.messages().isEmpty()) return "<p class='muted'>No messages yet. Ask your teacher about this project.</p>";
+        StringBuilder b = new StringBuilder();
+        for (JsonObject m : chat.messages()) {
+            boolean mine = m.get("mine").getAsBoolean();
+            b.append("<div class='").append(mine ? "test" : "hintbox").append("'><span class='muted'>")
+                    .append(mine ? "You" : esc(Assignment.str(m, "sender"))).append(" · ")
+                    .append(esc(DateFormatUtil.formatPrettyDateTime(m.get("created_at").getAsLong() * 1000)))
+                    .append("</span><br>").append(esc(Assignment.str(m, "text")).replace("\n", "<br>")).append("</div>");
+        }
+        return b.toString();
     }
 
     // ---------- html helpers ----------

@@ -52,7 +52,10 @@ belly, accessory and background, with live previews and a 🎲 Surprise me butto
 - **🐍 Python mode** – real Python text programs, done in **PyCharm** with the SnapDojo plugin
   (`../snapdojo-pycharm`): students log in with their code, open the project as `main.py`, run it
   (interactive `input()`), run the tests and turn it in from the IDE. Tests work as in Terminal mode
-  (hidden expected outputs stay on the server). In the browser, teachers write the starter and read
+  (hidden expected outputs stay on the server). Students can also do all of this in the browser:
+  **▶ Run** (input lines typed in advance) and **🧪 Run tests** under the code editor, using
+  [Pyodide](https://pyodide.org) (CPython in WebAssembly, served from `node_modules`; run `npm install`). The code runs
+  in a web worker on the student's machine, with a 5 s limit per run. Teachers write the starter and read
   submissions in a plain code editor. API clients can log in with `wantToken: true` and send
   `Authorization: Bearer <token>`.
 
@@ -73,8 +76,8 @@ Teacher-only endpoints:
 Each student has a private thread with their teacher on every project. Students ask from **💬 Ask teacher** in the web
 editor. Teachers answer from **💬 Chat** on the review screen, or from the 💬 button on the project page (which also works
 when the student hasn't saved anything yet). Unread messages show as a badge on both sides; open chats refresh every 4 s.
-`GET` / `POST /api/assignments/:id/messages` (teachers add `?student=<id>`). The PyCharm plugin has no chat yet: Python
-students use the web editor's chat.
+`GET` / `POST /api/assignments/:id/messages` (teachers add `?student=<id>`). The PyCharm plugin has the same chat in its
+**Chat** tab.
 
 ## 🔄 Live sync (teachers)
 
@@ -125,7 +128,7 @@ No level gives the fix. Rules that keep it a learning loop:
 Students rate hints 👍/👎. Teachers see every hint, its level, the score at the time and the rating in the class pulse,
 and the AI's class analysis knows how many hints each student used.
 
-Enable it (and the class pulse) with `OPENAI_API_KEY`.
+Enable it (and the class pulse) with `OPENAI_API_KEY`, set in the environment or in `snapdojo/.env` (ignored by git; read by `npm start`).
 
 ## 🐞 Bug hunts (read and fix, don't write from scratch)
 
@@ -178,9 +181,9 @@ into names before the teacher sees the answer.
 Setup:
 
 ```bash
-npm run agent:install   # adds "SnapDojo Teacher" to ~/.jetbrains/acp.json, creates ~/.snapdojo/agent.json
+npm run agent:install   # adds "AulaHack Teacher" to ~/.jetbrains/acp.json, creates ~/.snapdojo/agent.json
 # fill ~/.snapdojo/agent.json: snapdojo_url, snapdojo_email, snapdojo_password (your teacher login), openai_api_key
-# restart the IDE and pick "SnapDojo Teacher" in the AI chat / Air agent picker
+# restart the IDE and pick "AulaHack Teacher" in the AI chat / Air agent picker
 ```
 
 The settings can also come from env vars (`SNAPDOJO_URL`, `SNAPDOJO_EMAIL`, `SNAPDOJO_PASSWORD`, `OPENAI_API_KEY`,
@@ -193,7 +196,7 @@ npm install
 npm start            # http://localhost:3000
 ```
 
-Requires Node ≥ 22.5 (uses the built-in `node:sqlite`). Snap! is served from
+Requires Node ≥ 22.9 (uses the built-in `node:sqlite`). Snap! is served from
 `../Snap-12.4.0` by default; override with `SNAP_DIR=/path/to/snap`. jslogo is served
 from `../jslogo-main`; override with `JSLOGO_DIR=/path/to/jslogo`.
 

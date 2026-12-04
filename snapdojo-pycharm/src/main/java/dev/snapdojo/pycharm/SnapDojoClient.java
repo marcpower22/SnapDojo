@@ -55,7 +55,7 @@ public final class SnapDojoClient {
         body.addProperty("code", code);
         body.addProperty("wantToken", true);
         JsonObject r = call("POST", "/api/auth/student", body);
-        if (!r.has("token")) throw new ApiException(500, "This SnapDojo server is too old for the PyCharm plugin (no token in login reply)");
+        if (!r.has("token")) throw new ApiException(500, "This AulaHack server is too old for the PyCharm plugin (no token in login reply)");
         token = r.get("token").getAsString();
         return r;
     }
@@ -112,6 +112,17 @@ public final class SnapDojoClient {
         call("POST", "/api/hints/" + hintId + "/rate", body);
     }
 
+    /** The project's thread with the teacher: {unread, messages:[{id, mine, sender, text, created_at}]}. read marks it as seen. */
+    public JsonObject messages(long aid, boolean read) throws IOException {
+        return call("GET", "/api/assignments/" + aid + "/messages?read=" + (read ? 1 : 0), null);
+    }
+
+    public void sendMessage(long aid, String text) throws IOException {
+        JsonObject body = new JsonObject();
+        body.addProperty("text", text);
+        call("POST", "/api/assignments/" + aid + "/messages", body);
+    }
+
     /** Polled while a project is open: a non-null id means the teacher asked for the latest version (🔄 Sync). */
     public boolean saveRequested(long aid) throws IOException {
         JsonElement r = call("GET", "/api/assignments/" + aid + "/sync", null).get("save_request");
@@ -138,7 +149,7 @@ public final class SnapDojoClient {
             Thread.currentThread().interrupt();
             throw new IOException("Request interrupted", e);
         } catch (IOException e) {
-            throw new IOException("Can't reach the SnapDojo server at " + baseUrl + " (" + e.getClass().getSimpleName()
+            throw new IOException("Can't reach the AulaHack server at " + baseUrl + " (" + e.getClass().getSimpleName()
                     + (e.getMessage() != null ? ": " + e.getMessage() : "") + ")", e);
         }
         JsonObject json;

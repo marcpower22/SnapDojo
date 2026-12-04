@@ -6,7 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const NAME = 'SnapDojo Teacher';
+const NAME = 'AulaHack Teacher';
 const acpFile = path.join(os.homedir(), '.jetbrains', 'acp.json');
 const cfgDir = process.env.SNAPDOJO_HOME || path.join(os.homedir(), '.snapdojo');
 const cfgFile = path.join(cfgDir, 'agent.json');
@@ -19,6 +19,7 @@ if (fs.existsSync(acpFile)) {
   fs.copyFileSync(acpFile, `${acpFile}.bak`);
 }
 acp.agent_servers = acp.agent_servers || {};
+delete acp.agent_servers['SnapDojo Teacher']; // its name before the public rename
 acp.agent_servers[NAME] = { command: process.execPath, args: [path.join(__dirname, 'snapdojo-agent.js')] };
 fs.mkdirSync(path.dirname(acpFile), { recursive: true });
 fs.writeFileSync(acpFile, JSON.stringify(acp, null, 2) + '\n');
@@ -34,8 +35,8 @@ if (!fs.existsSync(cfgFile)) {
     openai_api_key: '',
     openai_model: 'gpt-4.1-mini',
   }, null, 2) + '\n', { mode: 0o600 });
-  console.log(`✔ Created ${cfgFile}: fill in your SnapDojo teacher login and OpenAI key.`);
+  console.log(`✔ Created ${cfgFile}: fill in your AulaHack teacher login and OpenAI key.`);
 } else {
   console.log(`• ${cfgFile} already exists (left unchanged).`);
 }
-console.log('Restart the IDE, then pick "SnapDojo Teacher" in the AI chat / Air agent picker.');
+console.log('Restart the IDE, then pick "AulaHack Teacher" in the AI chat / Air agent picker.');

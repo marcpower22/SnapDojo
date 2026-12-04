@@ -1,9 +1,9 @@
 <idea-plugin>
     <id>dev.snapdojo.pycharm</id>
-    <name>SnapDojo</name>
-    <vendor>SnapDojo</vendor>
+    <name>AulaHack</name>
+    <vendor>AulaHack</vendor>
     <description><![CDATA[
-    Connect PyCharm to your <b>SnapDojo</b> classroom and do Python terminal projects in a real IDE.
+    Connect PyCharm to your <b>AulaHack</b> classroom and do Python terminal projects in a real IDE.
     <ul>
       <li>Log in with the 6-letter student code your teacher gave you.</li>
       <li>See your classes, points and projects; read instructions and teacher feedback.</li>
@@ -12,37 +12,43 @@
       <li><b>Run tests</b>: the teacher's tests feed input lines and compare what you print.
           Hidden tests are judged by the server, and your score is shown to your teacher.</li>
       <li><b>Save</b> (also automatic every minute) and <b>Turn in</b> to earn points.</li>
+      <li><b>Chat</b> with your teacher about a project.</li>
+      <li>Ask for <b>hints</b> after a failing test run, and fix planted bugs in <b>bug hunts</b>.</li>
+      <li>Your teacher can ask for your latest code while a project is open (you are told when).</li>
     </ul>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
+
+    <!-- shown names of the tool window and notification group (their ids stay internal) -->
+    <resource-bundle>messages.SnapDojoBundle</resource-bundle>
 
     <extensions defaultExtensionNs="com.intellij">
         <toolWindow id="SnapDojo" anchor="right" icon="/icons/snapdojo.svg"
                     factoryClass="dev.snapdojo.pycharm.SnapDojoToolWindowFactory"/>
         <applicationService serviceImplementation="dev.snapdojo.pycharm.SnapDojoSettings"/>
         <applicationConfigurable parentId="tools" instance="dev.snapdojo.pycharm.SnapDojoConfigurable"
-                                 id="dev.snapdojo.pycharm.settings" displayName="SnapDojo"/>
+                                 id="dev.snapdojo.pycharm.settings" displayName="AulaHack"/>
         <notificationGroup id="SnapDojo" displayType="BALLOON"/>
         <editorNotificationProvider implementation="dev.snapdojo.pycharm.SnapDojoEditorBanner"/>
     </extensions>
 
     <actions>
-        <group id="SnapDojo.Menu" text="SnapDojo" popup="true" icon="/icons/snapdojo.svg">
+        <group id="SnapDojo.Menu" text="AulaHack" popup="true" icon="/icons/snapdojo.svg">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
             <action id="SnapDojo.Run" class="dev.snapdojo.pycharm.SnapDojoActions$Run"
-                    text="Run SnapDojo Project" description="Run main.py of the current SnapDojo project" icon="AllIcons.Actions.Execute">
+                    text="Run AulaHack Project" description="Run main.py of the current AulaHack project" icon="AllIcons.Actions.Execute">
                 <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt F10"/>
             </action>
             <action id="SnapDojo.Test" class="dev.snapdojo.pycharm.SnapDojoActions$Test"
-                    text="Run SnapDojo Tests" description="Run the teacher's tests against the current SnapDojo project"
+                    text="Run AulaHack Tests" description="Run the teacher's tests against the current AulaHack project"
                     icon="AllIcons.RunConfigurations.TestState.Run">
                 <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt F11"/>
             </action>
             <action id="SnapDojo.Save" class="dev.snapdojo.pycharm.SnapDojoActions$Save"
-                    text="Save to SnapDojo" description="Upload the current SnapDojo project" icon="AllIcons.Actions.MenuSaveall"/>
+                    text="Save to AulaHack" description="Upload the current AulaHack project" icon="AllIcons.Actions.MenuSaveall"/>
             <action id="SnapDojo.TurnIn" class="dev.snapdojo.pycharm.SnapDojoActions$TurnIn"
-                    text="Turn In SnapDojo Project" description="Turn in the current SnapDojo project to your teacher" icon="AllIcons.Actions.Upload"/>
+                    text="Turn In AulaHack Project" description="Turn in the current AulaHack project to your teacher" icon="AllIcons.Actions.Upload"/>
         </group>
         <group id="SnapDojo.EditorPopup">
             <separator/>

@@ -16,7 +16,7 @@ public final class SnapDojoConfigurable implements Configurable {
     private TextFieldWithBrowseButton python;
     private JBTextField timeout;
 
-    @Override public @Nls String getDisplayName() { return "SnapDojo"; }
+    @Override public @Nls String getDisplayName() { return "AulaHack"; }
 
     @Override public JComponent createComponent() {
         python = new TextFieldWithBrowseButton();
